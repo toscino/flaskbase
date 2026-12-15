@@ -27,12 +27,14 @@ def resolve_deploy_yaml(explicit_path: str | None = None) -> str:
     return "app.yaml"
 
 
-def set_gcloud_project() -> None:
+def set_gcloud_project(required: bool = True) -> None:
     """Set the gcloud active project from GOOGLE_CLOUD_PROJECT environment variable."""
     project_id = os.environ.get("GOOGLE_CLOUD_PROJECT")
     if not project_id:
-        print("ERROR: GOOGLE_CLOUD_PROJECT environment variable is required")
-        sys.exit(1)
+        if required:
+            print("ERROR: GOOGLE_CLOUD_PROJECT environment variable is required")
+            sys.exit(1)
+        return
     
     print(f"Setting project to: {project_id}")
     try:

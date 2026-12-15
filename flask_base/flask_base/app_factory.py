@@ -152,9 +152,9 @@ class FlaskApp:
             port = int(os.environ.get('PORT', 8080))
             run_checks(host, port)
             
-            # Set gcloud project for consistency
+            # Set gcloud project for consistency when configured
             from .deploy import set_gcloud_project
-            set_gcloud_project()
+            set_gcloud_project(required=False)
             
             # Start app
             self.start(host=host, port=port, debug=True)
@@ -297,7 +297,14 @@ class FlaskApp:
         
         return decorator
     
-    def page(self, template: str, permission: str | bool | None = None, auth: bool = False, root: bool = False) -> None:
+    def page(
+        self,
+        template: str,
+        permission: str | bool | None = None,
+        auth: bool = False,
+        root: bool = False,
+        layout: str = "card",
+    ) -> None:
         """
         Register a page route that renders a template.
         
@@ -307,12 +314,15 @@ class FlaskApp:
                        If bool, requires any auth if True. If None, no auth required.
             auth: Alias for permission=True (deprecated, use permission=True)
             root: If True, register this page as the root route "/"
+            layout: Page layout mode for base.html: "card" (default 640px centered),
+                    "wide" (full-width with nav bar), or "fullscreen"/"canvas" (full-bleed, no nav)
         
         Usage:
             app_manager.page("send.html", "send")
             app_manager.page("display.html", "view")
             app_manager.page("profile.html", auth=True)
             app_manager.page("home.html", root=True)  # Register as "/"
+            app_manager.page("game.html", root=True, layout="fullscreen")
         """
         # Use root route if specified, otherwise infer from template name
         if root:
@@ -334,7 +344,7 @@ class FlaskApp:
         
         # Create handler
         def handler() -> str:
-            return render_template(template)
+            return render_template(template, layout=layout)
         
         # Update handler name for unique endpoint
         handler.__name__ = endpoint_name
@@ -390,6 +400,20 @@ class FlaskApp:
                 return send_from_directory(project_static, filename)
             return send_from_directory(package_static, filename)
 
+    def _has_route(self, path: str) -> bool:
+        """Return True if a route rule for the exact path is registered."""
+        return any(rule.rule == path for rule in self.app.url_map.iter_rules())
+
+    def _format_startup_links(self, base_url: str) -> list[str]:
+        """Build startup URL lines with root first and /admin only if registered."""
+        lines = [f"Server running on {base_url}/"]
+        admin_key = os.environ.get("ADMIN_KEY")
+        if admin_key and self._has_route("/admin"):
+            lines.append(f"Admin: {base_url}/admin?key={admin_key}")
+        for key, (username, _) in sorted(self.auth_service.key_map.items(), key=lambda x: x[1][0]):
+            lines.append(f"{username}: {base_url}/?key={key}")
+        return lines
+
     def start(self, host: str = "0.0.0.0", port: int = 8080, debug: bool = True) -> None:
         """
         Start the Flask server.
@@ -412,13 +436,8 @@ class FlaskApp:
         self.app.logger.info("Server started and ready for requests")
         
         base_url = f"http://127.0.0.1:{port}"
-        # Print admin link if available
-        admin_key = os.environ.get("ADMIN_KEY")
-        if admin_key:
-            print(f"Admin: {base_url}/admin?key={admin_key}")
-        # Print user links (local address with key)
-        for key, (username, _) in sorted(self.auth_service.key_map.items(), key=lambda x: x[1][0]):
-            print(f"{username}: {base_url}/?key={key}")
-        print(f"\nServer running on {base_url}/")
+        for line in self._format_startup_links(base_url):
+            print(line)
+        print()
         self.app.run(host=host, port=port, debug=debug)
 
