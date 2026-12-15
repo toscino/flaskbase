@@ -62,7 +62,7 @@ def test_page_layout_modes_and_default_favicon(tmp_path, monkeypatch):
         encoding="utf-8",
     )
     (templates_dir / "game.html").write_text(
-        '{% extends "base.html" %}{% block content %}<canvas></canvas>{% endblock %}',
+        '{% extends "base.html" %}{% block head %}<link rel="stylesheet" href="/static/game.css">{% endblock %}{% block content %}<canvas></canvas>{% endblock %}',
         encoding="utf-8",
     )
     (templates_dir / "block_override.html").write_text(
@@ -86,6 +86,9 @@ def test_page_layout_modes_and_default_favicon(tmp_path, monkeypatch):
     res_game = client.get("/game")
     assert res_game.status_code == 200
     assert b'class="layout-fullscreen ' in res_game.data
+    assert res_game.data.index(b"</style>") < res_game.data.index(b'/static/game.css')
+    assert b"min-height: 100dvh;" in res_game.data
+    assert b":where(body:not(.layout-fullscreen):not(.layout-canvas)) button:hover" in res_game.data
 
     res_wide = client.get("/block-override")
     assert res_wide.status_code == 200
