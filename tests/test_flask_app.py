@@ -2,7 +2,13 @@
 
 import pytest
 from flask_base import FlaskApp
-from flask_base.flask_base.deploy import set_gcloud_project
+from flask_base.flask_base import deploy
+from flask_base.flask_base.deploy import (
+    format_app_url,
+    read_service_name,
+    read_yaml_project_id,
+    set_gcloud_project,
+)
 
 
 def test_import_flask_app():
@@ -93,3 +99,93 @@ def test_page_layout_modes_and_default_favicon(tmp_path, monkeypatch):
     res_wide = client.get("/block-override")
     assert res_wide.status_code == 200
     assert b'class="layout-wide ' in res_wide.data
+
+
+def test_read_service_name_and_project_from_yaml(tmp_path):
+    yaml_file = tmp_path / "app.production.yaml"
+    yaml_file.write_text(
+        """
+# comment
+service: "cathero" # inline comment
+runtime: python311
+env_variables:
+  GOOGLE_CLOUD_PROJECT: "webprojects"
+  FLASK_SECRET: "secret"
+""",
+        encoding="utf-8",
+    )
+    assert read_service_name(yaml_file) == "cathero"
+    assert read_yaml_project_id(yaml_file) == "webprojects"
+    assert format_app_url("webprojects", "cathero") == "https://cathero-dot-webprojects.appspot.com"
+    assert format_app_url("webprojects", "default") == "https://webprojects.appspot.com"
+    assert format_app_url("webprojects", None) == "https://webprojects.appspot.com"
+
+
+def test_read_service_name_ignores_indented_and_missing(tmp_path):
+    yaml_file = tmp_path / "app.yaml"
+    yaml_file.write_text(
+        """
+runtime: python311
+env_variables:
+  service: not-top-level
+""",
+        encoding="utf-8",
+    )
+    assert read_service_name(yaml_file) is None
+    assert read_yaml_project_id(yaml_file) is None
+
+
+def test_deploy_refuses_default_without_allow_default(tmp_path, monkeypatch, capsys):
+    yaml_file = tmp_path / "app.production.yaml"
+    yaml_file.write_text(
+        """
+runtime: python311
+env_variables:
+  GOOGLE_CLOUD_PROJECT: "webprojects"
+""",
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("GOOGLE_CLOUD_PROJECT", raising=False)
+
+    with pytest.raises(SystemExit) as exc:
+        deploy.main()
+    assert exc.value.code == 1
+    out = capsys.readouterr().out
+    assert "Refusing to deploy to the 'default' App Engine service" in out
+    assert "--allow-default" in out
+
+
+def test_deploy_named_service_uses_yaml_project_and_prints_dot_url(tmp_path, monkeypatch, capsys):
+    yaml_file = tmp_path / "app.production.yaml"
+    yaml_file.write_text(
+        """
+service: cathero
+runtime: python311
+env_variables:
+  GOOGLE_CLOUD_PROJECT: "webprojects"
+""",
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("GOOGLE_CLOUD_PROJECT", raising=False)
+
+    commands: list[str] = []
+
+    def fake_run(cmd, **kwargs):
+        commands.append(cmd)
+        class Result:
+            returncode = 0
+            stderr = ""
+        return Result()
+
+    monkeypatch.setattr(deploy.subprocess, "run", fake_run)
+
+    deploy.main()
+    assert commands == [
+        "gcloud config set project webprojects",
+        "gcloud app deploy app.production.yaml --quiet",
+    ]
+    out = capsys.readouterr().out
+    assert "Deploying service 'cathero' to project 'webprojects'" in out
+    assert "https://cathero-dot-webprojects.appspot.com" in out

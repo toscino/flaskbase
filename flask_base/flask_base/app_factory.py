@@ -143,6 +143,11 @@ class FlaskApp:
             default=None,
             help='App Engine yaml for --deploy (default: app.production.yaml if present, else app.yaml)',
         )
+        parser.add_argument(
+            '--allow-default',
+            action='store_true',
+            help="Allow deploying to App Engine's 'default' service when no 'service:' is set",
+        )
         
         args = parser.parse_args()
         
@@ -164,7 +169,7 @@ class FlaskApp:
             
             # Run deploy script
             from .deploy import main as deploy_main
-            deploy_main(yaml_path=args.yaml)
+            deploy_main(yaml_path=args.yaml, allow_default=args.allow_default)
         else:
             parser.print_usage()
             print("\nERROR: Must specify --run or --deploy")

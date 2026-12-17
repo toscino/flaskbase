@@ -2,6 +2,11 @@
 #   copy app.yaml app.production.yaml
 # Edit app.production.yaml with production secrets (gitignored), then python app.py --deploy
 
+# Set a unique service name to host multiple apps in one GCP project:
+#   https://<service>-dot-<project>.appspot.com
+# (Omitting `service:` requires `python app.py --deploy --allow-default`)
+service: example-app
+
 runtime: python311
 
 env: standard

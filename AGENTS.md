@@ -7,7 +7,7 @@ Minimal API reference for apps built on `flask_base` (`from flask_base import Fl
 - `app = app_manager.app` (expose WSGI `app` at module level for App Engine / gunicorn)
 - `app_manager.run()` supports:
   - `python app.py --run` — local dev server (`GOOGLE_CLOUD_PROJECT` is optional unless using Firestore/LLM)
-  - `python app.py --deploy [--yaml app.yaml]` — App Engine deploy (defaults to `app.production.yaml` if present, else `app.yaml`; requires `GOOGLE_CLOUD_PROJECT`)
+  - `python app.py --deploy [--yaml app.yaml] [--allow-default]` — App Engine deploy (defaults to `app.production.yaml` if present, else `app.yaml`). Reads `service:` and `GOOGLE_CLOUD_PROJECT` from the deploy yaml (falls back to `.env` for project). Refuses to deploy to `default` unless `--allow-default` is passed; named services deploy to `https://<service>-dot-<project>.appspot.com`.
 
 ## Pages & Routes
 - `app_manager.page(template, permission=None, auth=False, root=False, layout="card")`
@@ -26,7 +26,7 @@ Minimal API reference for apps built on `flask_base` (`from flask_base import Fl
 ## Environment Variables (`.env` / `app.yaml`)
 - Required: `FLASK_SECRET`, `ADMIN_KEY`, `FLASK_BASE_KEY_PREFIX` (e.g. `APP_KEY_`).
 - Optional user keys: `<PREFIX><USER>=<key>:<perm1>,<perm2>` (auth via `?key=<key>`).
-- Optional locally, required for `--deploy` / Firestore: `GOOGLE_CLOUD_PROJECT`.
+- Optional in `.env` locally (only needed for local Firestore/LLM); for `--deploy`, set `GOOGLE_CLOUD_PROJECT` (and `service: <name>`) in `app.production.yaml`.
 
 ## Pinning in `requirements.txt`
 - Pattern: `flask-base @ https://github.com/toscino/flaskbase/releases/download/v<VER>/flask_base-<VER>-py3-none-any.whl` (current version in `flask_base/pyproject.toml`, e.g. `0.4.0`; see `docs/PUBLISHING.md`).
