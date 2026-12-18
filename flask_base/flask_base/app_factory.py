@@ -85,7 +85,7 @@ class FlaskApp:
         self.limiter = Limiter(
             app=self.app,
             key_func=get_remote_address,
-            default_limits=["20 per hour"],
+            default_limits=["20 per minute"],
             storage_uri="memory://",
         )
         

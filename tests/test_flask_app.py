@@ -18,7 +18,7 @@ def test_import_flask_app():
 def test_flask_app_version():
     from flask_base.flask_base import __version__
 
-    assert __version__ == "0.4.0"
+    assert __version__ == "0.5.0"
 
 
 def test_flask_app_creates_app():

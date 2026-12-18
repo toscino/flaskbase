@@ -15,11 +15,11 @@ Minimal API reference for apps built on `flask_base` (`from flask_base import Fl
   - `permission`: `None` (public), `True` (any auth), or `"perm_name"` (specific permission; `"admin"` satisfies all).
   - `layout`: `"card"` (default 640px centered), `"wide"` (full-width with nav bar), or `"fullscreen"` / `"canvas"` (full-bleed, nav hidden).
 - `@app_manager.route(path, methods=None, auth=None, limit=None)`
-  - `methods` defaults to `["GET"]`; `auth` is `None | True | "perm_name"`; `limit` is a Flask-Limiter string (e.g. `"60 per minute"`).
+  - `methods` defaults to `["GET"]`; `auth` is `None | True | "perm_name"`; `limit` is a Flask-Limiter string (defaults to `"20 per minute"`, e.g. `"60 per minute"`).
 - Helpers: `app_manager.current_user`, `app_manager.get_json()`, `app_manager.jsonify(...)`, `app_manager.logger`, `app_manager.db` (lazy Firestore), `app_manager.llm` (lazy Gen AI).
 
 ## Templates (`{% extends "base.html" %}`)
-- Blocks: `title`, `favicon`, `head`, `styles`, `layout`, `body_class`, `nav_title`, `nav_subtitle`, `nav_trailing`, `content`, `scripts`.
+- Blocks: `title`, `favicon`, `head`, `styles` (raw CSS inside `<style>`), `layout`, `body_class`, `nav_title`, `nav_subtitle`, `nav_trailing`, `content`, `scripts`.
 - Set layout either in Python (`page("game.html", root=True, layout="fullscreen")`) or in the template (`{% block layout %}fullscreen{% endblock %}`).
 - Override favicon with `{% block favicon %}` (a default inline SVG favicon is built in).
 
@@ -29,4 +29,4 @@ Minimal API reference for apps built on `flask_base` (`from flask_base import Fl
 - Optional in `.env` locally (only needed for local Firestore/LLM); for `--deploy`, set `GOOGLE_CLOUD_PROJECT` (and `service: <name>`) in `app.production.yaml`.
 
 ## Pinning in `requirements.txt`
-- Pattern: `flask-base @ https://github.com/toscino/flaskbase/releases/download/v<VER>/flask_base-<VER>-py3-none-any.whl` (current version in `flask_base/pyproject.toml`, e.g. `0.4.0`; see `docs/PUBLISHING.md`).
+- Pattern: `flask-base @ https://github.com/toscino/flaskbase/releases/download/v<VER>/flask_base-<VER>-py3-none-any.whl` (current version in `flask_base/pyproject.toml`, e.g. `0.5.0`; see `docs/PUBLISHING.md`).
